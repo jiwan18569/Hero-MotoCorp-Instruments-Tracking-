@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hero Instruments Tracker — EV Testing Lab Asset Management</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
+                    colors: {
+                        hero: {
+                            50: '#fff1f2',
+                            100: '#ffe4e6',
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                            700: '#be123c',
+                            red: '#DC2626',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(2.2); opacity: 0; }
+        }
+        .pulse-dot::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            background-color: #10B981;
+            animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        .tab-panel {
+            animation: fadeIn 0.2s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-backdrop {
+            background-color: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(4px);
+        }
+        .sort-btn:hover .sort-icon {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+                <!-- Brand & Title -->
+                <div class="flex items-center gap-4">
+                    <a href="#" class="flex items-center gap-2.5 group shrink-0">
+                        <!-- Minimalist Geometric Hero Logo SVG -->
+                        <svg width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" class="transition-transform group-hover:scale-105">
+                            <path d="M6 5L14 9.5V26.5L6 31V5Z" fill="#DC2626"/>
+                            <path d="M30 5L22 9.5V26.5L30 31V5Z" fill="#0F172A"/>
+                            <path d="M14 14.5L22 10.5V17.5L14 21.5V14.5Z" fill="#DC2626"/>
+                        </svg>
+                        <span class="text-2xl font-extrabold tracking-tight text-slate-900">Hero</span>
+                    </a>
+
+                    <div class="h-8 w-px bg-slate-200 hidden sm:block"></div>
+
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight tracking-tight">Instruments Tracker</h1>
+                        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-0.5 text-xs text-slate-500">
+                            <span class="font-mono font-medium">Ref Date: 2026-11-16</span>
+                            <span class="text-slate-300">•</span>
+                            <span class="inline-flex items-center gap-1.5 font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
+                                <span class="relative flex h-2 w-2">
+                                    <span class="pulse-dot relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                </span>
+                                Google Sheet Auto-Sync: ON
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Global Action Buttons -->
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <button id="syncBtn" onclick="syncGoogleSheet()" class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] transition-all shadow-sm">
+                        <i data-lucide="refresh-cw" id="syncIcon" class="w-4 h-4 text-sky-600"></i>
+                        <span>Sync Google Sheet</span>
+                    </button>
+                    <button onclick="exportCSV()" class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-white bg-slate-900 border border-slate-900 rounded-lg hover:bg-slate-800 active:scale-[0.98] transition-all shadow-sm">
+                        <i data-lucide="download" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Export Excel (.xlsx)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex items-center gap-1.5 overflow-x-auto pb-0 -mb-px no-scrollbar" aria-label="Dashboard Tabs">
+                <button data-tab="inventory" class="tab-btn active-tab inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 border-hero-600 text-hero-600 whitespace-nowrap transition-colors">
+                    <i data-lucide="database" class="w-4 h-4"></i>
+                    <span>Master Asset Inventory</span>
+                    <span id="tabInventoryCount" class="ml-0.5 px-2 py-0.5 text-xs font-semibold rounded-full bg-hero-50 text-hero-600 border border-hero-100">10</span>
+                </button>
+                <button data-tab="usage" class="tab-btn inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300 whitespace-nowrap transition-colors">
+                    <i data-lucide="car" class="w-4 h-4"></i>
+                    <span>Vehicle Usage Log</span>
+                    <span class="ml-0.5 px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600">15</span>
+                </button>
+                <button data-tab="utilization" class="tab-btn inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300 whitespace-nowrap transition-colors">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                    <span>Utilization & Procurement</span>
+                </button>
+                <button data-tab="reminders" class="tab-btn inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300 whitespace-nowrap transition-colors">
+                    <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                    <span>Reminders & Access Control</span>
+                    <span class="ml-0.5 px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800">2</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- TAB 1: MASTER ASSET INVENTORY -->
+        <section id="panel-inventory" class="tab-panel space-y-5">
+            <!-- KPI Summary Row -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <!-- Total -->
+                <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Instruments</p>
+                        <p id="kpiTotal" class="text-3xl font-bold text-slate-900 mt-1 tabular-nums">10</p>
+                        <p id="kpiCategories" class="text-xs text-slate-500 mt-1.5">Across 4 active categories</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-100 text-slate-700">
+                        <i data-lucide="layers" class="w-5 h-5"></i>
+                    </div>
+                </div>
+                <!-- Operational -->
+                <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Operational</p>
+                        <p id="kpiOperational" class="text-3xl font-bold text-emerald-600 mt-1 tabular-nums">8</p>
+                        <p id="kpiOperationalPct" class="text-xs text-emerald-700 font-medium mt-1.5">80% ready for deployment</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-emerald-50 text-emerald-600">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    </div>
+                </div>
+                <!-- Under Repair -->
+                <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Under Repair</p>
+                        <p id="kpiRepair" class="text-3xl font-bold text-amber-600 mt-1 tabular-nums">1</p>
+                        <p id="kpiRepairSub" class="text-xs font-mono text-slate-500 mt-1.5 truncate max-w-[180px]">VEC-GL1010-03</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-amber-50 text-amber-600">
+                        <i data-lucide="wrench" class="w-5 h-5"></i>
+                    </div>
+                </div>
+                <!-- Faulty -->
+                <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Faulty / Action Needed</p>
+                        <p id="kpiFaulty" class="text-3xl font-bold text-rose-600 mt-1 tabular-nums">1</p>
+                        <p id="kpiFaultySub" class="text-xs font-mono text-slate-500 mt-1.5 truncate max-w-[180px]">IPE-LOG-03</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-rose-50 text-rose-600">
+                        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Table Card -->
+            <div class="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+                <!-- Control Bar -->
+                <div class="p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+                        <!-- Search -->
+                        <div class="relative flex-1 max-w-md">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input type="text" id="searchInput" placeholder="Search Logger ID, Model, Serial No., or Vehicle..." class="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600 transition-all placeholder:text-slate-400">
+                        </div>
+                        <!-- Status Filter -->
+                        <div class="flex items-center gap-2">
+                            <label for="statusFilter" class="text-xs font-medium text-slate-500 whitespace-nowrap">Health Status:</label>
+                            <select id="statusFilter" class="py-2 pl-3 pr-8 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:bg-white focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600 cursor-pointer">
+                                <option value="All">All Statuses</option>
+                                <option value="Operational">Operational</option>
+                                <option value="Under Repair">Under Repair</option>
+                                <option value="Faulty - Needs Repair">Faulty - Needs Repair</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 justify-between sm:justify-end">
+                        <span id="showingCount" class="text-xs text-slate-500 font-medium">Showing 10 of 10</span>
+                        <button onclick="openAddModal()" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-hero-600 hover:bg-hero-700 active:scale-[0.98] rounded-lg shadow-sm shadow-hero-600/20 transition-all">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Add / Edit Instrument</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Data Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[1220px]">
+                        <thead class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500 sticky top-0">
+                            <tr>
+                                <th class="py-3 px-4">
+                                    <button onclick="sortBy('id')" class="sort-btn inline-flex items-center gap-1 hover:text-slate-900">
+                                        Logger ID <i data-lucide="arrow-up-down" class="sort-icon w-3 h-3 opacity-40"></i>
+                                    </button>
+                                </th>
+                                <th class="py-3 px-3">
+                                    <button onclick="sortBy('brand')" class="sort-btn inline-flex items-center gap-1 hover:text-slate-900">
+                                        Brand <i data-lucide="arrow-up-down" class="sort-icon w-3 h-3 opacity-40"></i>
+                                    </button>
+                                </th>
+                                <th class="py-3 px-3">Make & Model</th>
+                                <th class="py-3 px-3">
+                                    <button onclick="sortBy('category')" class="sort-btn inline-flex items-center gap-1 hover:text-slate-900">
+                                        Category <i data-lucide="arrow-up-down" class="sort-icon w-3 h-3 opacity-40"></i>
+                                    </button>
+                                </th>
+                                <th class="py-3 px-3">Serial No.</th>
+                                <th class="py-3 px-3">Purchase Date</th>
+                                <th class="py-3 px-3">Warranty Expiry</th>
+                                <th class="py-3 px-3">
+                                    <button onclick="sortBy('calibDue')" class="sort-btn inline-flex items-center gap-1 hover:text-slate-900">
+                                        Calib. Due <i data-lucide="arrow-up-down" class="sort-icon w-3 h-3 opacity-40"></i>
+                                    </button>
+                                </th>
+                                <th class="py-3 px-3">Health Status</th>
+                                <th class="py-3 px-3">Current Location</th>
+                                <th class="py-3 px-3">Issue / Repair ETA</th>
+                                <th class="py-3 px-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Empty state -->
+                <div id="emptyState" class="hidden py-12 text-center">
+                    <div class="inline-flex p-3 rounded-full bg-slate-100 text-slate-400 mb-3">
+                        <i data-lucide="search-x" class="w-6 h-6"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-700">No instruments match your filter</p>
+                    <p class="text-xs text-slate-500 mt-1">Try adjusting your search query or health status filter.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: VEHICLE USAGE LOG -->
+        <section id="panel-usage" class="tab-panel hidden space-y-5">
+            <div class="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+                <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Vehicle Usage Log</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Recent lab & road test deployments across EBAB-M1, EBAN-01, and Lab Bench</p>
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1 rounded-full">
+                        <i data-lucide="activity" class="w-3.5 h-3.5 text-emerald-600"></i> 15 Logged Sessions
+                    </span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[850px]">
+                        <thead class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            <tr>
+                                <th class="py-3 px-4">Log ID</th>
+                                <th class="py-3 px-3">Logger ID</th>
+                                <th class="py-3 px-3">Vehicle / Bench</th>
+                                <th class="py-3 px-3">Test Engineer</th>
+                                <th class="py-3 px-3">Deployed On</th>
+                                <th class="py-3 px-3">Returned / ETA</th>
+                                <th class="py-3 px-3">Purpose</th>
+                                <th class="py-3 px-4">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usageLogBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: UTILIZATION & PROCUREMENT -->
+        <section id="panel-utilization" class="tab-panel hidden space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <!-- Category Utilization -->
+                <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-5">
+                    <div class="flex items-center justify-between mb-5">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Category Utilization Rates</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Active deployment & thermal chamber allocation (Q4 2026)</p>
+                        </div>
+                        <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">Avg: 74%</span>
+                    </div>
+                    <div class="space-y-5">
+                        <div>
+                            <div class="flex justify-between text-sm mb-1.5">
+                                <span class="font-semibold text-slate-800">CAN Data Loggers (3 units)</span>
+                                <span class="font-mono font-semibold text-rose-600">89% utilized</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-hero-600 rounded-full" style="width: 89%"></div>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">2 deployed (EBAB-M1, EBAN-01), 1 under repair (VEC-GL1010-03).</p>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm mb-1.5">
+                                <span class="font-semibold text-slate-800">Thermal / DAQ Modules (3 units)</span>
+                                <span class="font-mono font-semibold text-amber-600">68% utilized</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-amber-500 rounded-full" style="width: 68%"></div>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">2 operational in lab pool, 1 faulty (IPE-LOG-03 awaiting SD harness).</p>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm mb-1.5">
+                                <span class="font-semibold text-slate-800">GPS / Speed Sensors (2 units)</span>
+                                <span class="font-mono font-semibold text-emerald-600">72% utilized</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-emerald-500 rounded-full" style="width: 72%"></div>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">VEC-GPS-01 active on EBAN-01; VEC-GPS-02 free in pool.</p>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm mb-1.5">
+                                <span class="font-semibold text-slate-800">HV Charging Analyzers & Kits (2 units)</span>
+                                <span class="font-mono font-semibold text-sky-600">65% utilized</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-sky-500 rounded-full" style="width: 65%"></div>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">Cable kit paired with VEC-GL2000-01; CHG-MON-01 thermal chamber ready.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Procurement Recommendations -->
+                <div class="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-hero-600 bg-hero-50 px-2.5 py-1 rounded-md mb-3">
+                            <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> Procurement Advisory
+                        </div>
+                        <h3 class="text-base font-bold text-slate-900">Recommended Q1 2027 Additions</h3>
+                        <ul class="mt-4 space-y-3 text-sm">
+                            <li class="p-3 rounded-lg bg-slate-50 border border-slate-200/70">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-semibold text-slate-900">Vector GL2000 CAN Logger</span>
+                                    <span class="text-xs font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded">High</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">High utilization (89%) + 1 legacy unit under repair. Add 1 backup unit.</p>
+                            </li>
+                            <li class="p-3 rounded-lg bg-slate-50 border border-slate-200/70">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-semibold text-slate-900">IPElog2 Power Harness Kit</span>
+                                    <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">Medium</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">Replacement part required to restore IPE-LOG-03 to service.</p>
+                            </li>
+                        </ul>
+                    </div>
+                    <button onclick="showToast('Procurement request draft sent to Lab Manager.', 'success')" class="mt-5 w-full py-2.5 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors">
+                        Draft Purchase Requisition
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: REMINDERS & ACCESS CONTROL -->
+        <section id="panel-reminders" class="tab-panel hidden space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <!-- Calibration Alerts -->
+                <div class="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-5">
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="bell-ring" class="w-4 h-4 text-hero-600"></i> Calibration & Warranty Alerts
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5 mb-4">Automated alerts relative to Ref Date: 2026-11-16</p>
+
+                    <div class="space-y-3">
+                        <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200 flex items-start gap-3">
+                            <div class="p-2 rounded-lg bg-rose-100 text-rose-600 shrink-0">
+                                <i data-lucide="alert-octagon" class="w-4 h-4"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-mono font-semibold text-sm text-rose-900">IPE-LOG-03</span>
+                                    <span class="text-[11px] font-bold uppercase text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">Overdue</span>
+                                </div>
+                                <p class="text-xs text-rose-800 mt-1">Calibration was due <span class="font-mono font-semibold">2026-10-15</span>. Unit also flagged Faulty (SD slot & power harness fault).</p>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 flex items-start gap-3">
+                            <div class="p-2 rounded-lg bg-amber-100 text-amber-600 shrink-0">
+                                <i data-lucide="clock" class="w-4 h-4"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-mono font-semibold text-sm text-amber-900">VEC-GL1010-03</span>
+                                    <span class="text-[11px] font-bold uppercase text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">Due in 24 days</span>
+                                </div>
+                                <p class="text-xs text-amber-800 mt-1">Calibration due <span class="font-mono font-semibold">2026-12-10</span>. Currently under repair (ETA: 2026-11-28).</p>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-3">
+                            <div class="p-2 rounded-lg bg-emerald-100 text-emerald-600 shrink-0">
+                                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold text-sm text-slate-900">8 Other Instruments</span>
+                                    <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Valid</span>
+                                </div>
+                                <p class="text-xs text-slate-600 mt-1">All remaining assets are calibrated through Q1–Q2 2027.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Role-Based Access Control -->
+                <div class="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-5">
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="lock" class="w-4 h-4 text-slate-700"></i> Role-Based Access Control
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5 mb-4">Manage edit and sync permissions for the Google Sheet backend</p>
+
+                    <div class="divide-y divide-slate-100">
+                        <div class="py-3 flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-semibold text-slate-900">Lab Managers (Admin)</p>
+                                <p class="text-xs text-slate-500">Full add, edit, delete & procurement approval</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" checked class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:bg-hero-600 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                            </label>
+                        </div>
+                        <div class="py-3 flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-semibold text-slate-900">Test Engineers</p>
+                                <p class="text-xs text-slate-500">Check-out instruments & log vehicle deployments</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" checked class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:bg-hero-600 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                            </label>
+                        </div>
+                        <div class="py-3 flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-semibold text-slate-900">External Auditors (View Only)</p>
+                                <p class="text-xs text-slate-500">Read-only access to calibration certificates & logs</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:bg-hero-600 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-slate-200/60 mt-4">
+        <span>Hero EV Testing Lab • Internal Asset Management Platform</span>
+        <span class="font-mono">v2.4 • Synced 2026-11-16</span>
+    </footer>
+
+    <!-- Add / Edit Instrument Modal -->
+    <div id="instrumentModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] overflow-y-auto">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
+                <div>
+                    <h3 id="modalTitle" class="text-lg font-bold text-slate-900">Add New Instrument</h3>
+                    <p class="text-xs text-slate-500">Updates the master inventory and KPI summary automatically.</p>
+                </div>
+                <button onclick="closeModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="instrumentForm" class="p-6 space-y-4">
+                <input type="hidden" id="editIndex" value="-1">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Logger ID *</label>
+                        <input type="text" id="f_id" required placeholder="e.g., VEC-GL2000-04" class="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Brand *</label>
+                        <input type="text" id="f_brand" required placeholder="e.g., Vector" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Make & Model *</label>
+                        <input type="text" id="f_model" required placeholder="e.g., Vector GL2000 CAN Logger" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+                        <select id="f_category" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                            <option>CAN Data Logger</option>
+                            <option>Thermal / DAQ Module</option>
+                            <option>GPS / Speed Sensor</option>
+                            <option>Charging Analyzer</option>
+                            <option>Harness / Cable Kit</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Serial No. *</label>
+                        <input type="text" id="f_serial" required placeholder="e.g., VEC-2026-9901" class="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Purchase Date</label>
+                        <input type="date" id="f_purchase" class="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Warranty Expiry</label>
+                        <input type="date" id="f_warranty" class="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Calibration Due</label>
+                        <input type="date" id="f_calib" class="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Health Status *</label>
+                        <select id="f_status" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                            <option value="Operational">Operational</option>
+                            <option value="Under Repair">Under Repair</option>
+                            <option value="Faulty - Needs Repair">Faulty - Needs Repair</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Current Location *</label>
+                        <input type="text" id="f_location" required placeholder="e.g., Free - Lab or EBAB-M1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Issue / Repair ETA</label>
+                        <input type="text" id="f_issue" placeholder="e.g., Healthy - Ready for deployment" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                    </div>
+                </div>
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-hero-600 hover:bg-hero-700 rounded-lg shadow-sm">Save Instrument</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // Exact 10 pre-populated rows
+        let instruments = [
+            { id: "VEC-GL2000-01", brand: "Vector", model: "Vector GL2000 CAN Logger", category: "CAN Data Logger", serial: "VEC-2024-8801", purchase: "2024-05-15", warranty: "2027-05-14", calibDue: "2027-01-15", status: "Operational", location: "EBAB-M1 (EBAB)", issue: "Healthy - Ready for deployment" },
+            { id: "VEC-GL2000-02", brand: "Vector", model: "Vector GL2000 CAN Logger", category: "CAN Data Logger", serial: "VEC-2024-8802", purchase: "2024-05-15", warranty: "2027-05-14", calibDue: "2027-01-15", status: "Operational", location: "EBAN-01 (EBAN)", issue: "Healthy - Ready for deployment" },
+            { id: "VEC-GL1010-03", brand: "Vector", model: "Vector GL1010 Compact Logger", category: "CAN Data Logger", serial: "VEC-2023-5419", purchase: "2023-11-10", warranty: "2026-11-09", calibDue: "2026-12-10", status: "Under Repair", location: "Under Repair", issue: "CAN Ch-2 intermittent drop | ETA: 2026-11-28" },
+            { id: "IPE-M2-01", brand: "IPEtronik", model: "IPEtronik M-SENS 2 (8-Ch Thermal)", category: "Thermal / DAQ Module", serial: "IPE-2024-3104", purchase: "2024-08-20", warranty: "2027-08-19", calibDue: "2027-02-20", status: "Operational", location: "Free - Lab", issue: "Healthy - Thermocouple calibrated" },
+            { id: "IPE-M2-02", brand: "IPEtronik", model: "IPEtronik M-SENS 2 (8-Ch Thermal)", category: "Thermal / DAQ Module", serial: "IPE-2024-3105", purchase: "2024-08-20", warranty: "2027-08-19", calibDue: "2027-02-20", status: "Operational", location: "Free - Lab", issue: "Healthy - Ready for chamber test" },
+            { id: "IPE-LOG-03", brand: "IPEtronik", model: "IPEtronik IPElog2 Multi-Ch", category: "Thermal / DAQ Module", serial: "IPE-2023-1908", purchase: "2023-04-01", warranty: "2026-03-31", calibDue: "2026-10-15", status: "Faulty - Needs Repair", location: "Faulty - Needs Repair", issue: "SD slot & power harness fault" },
+            { id: "VEC-GPS-01", brand: "Vector", model: "Vector GPS / Speed Sensor Module", category: "GPS / Speed Sensor", serial: "VGPS-2025-1101", purchase: "2025-01-12", warranty: "2028-01-11", calibDue: "2027-01-12", status: "Operational", location: "EBAN-01 (EBAN)", issue: "Healthy - 10Hz RTK lock verified" },
+            { id: "VEC-GPS-02", brand: "Vector", model: "Vector GPS / Speed Sensor Module", category: "GPS / Speed Sensor", serial: "VGPS-2025-1102", purchase: "2025-01-12", warranty: "2028-01-11", calibDue: "2027-01-12", status: "Operational", location: "Free - Lab", issue: "Healthy - Assigned to lab pool" },
+            { id: "CHG-MON-01", brand: "Other", model: "HV Charging & Power Analyzer Setup", category: "Charging Analyzer", serial: "CHG-2024-4091", purchase: "2024-02-18", warranty: "2027-02-17", calibDue: "2027-02-18", status: "Operational", location: "Free - Lab", issue: "Healthy - Thermal chamber ready" },
+            { id: "IPE-CBL-SET1", brand: "IPEtronik", model: "IPEtronik CAN & Thermal Cable Kit", category: "Harness / Cable Kit", serial: "CBL-2024-7712", purchase: "2024-06-10", warranty: "2026-06-09", calibDue: "2027-06-10", status: "Operational", location: "EBAB-M1 (EBAB)", issue: "Healthy - Paired with VEC-GL2000-01" }
+        ];
+
+        // 15 Usage Log rows for Tab 2
+        const usageLogs = [
+            { logId: "UL-1042", loggerId: "VEC-GL2000-01", vehicle: "EBAB-M1 (EBAB)", engineer: "R. Sharma", deployed: "2026-11-12", returned: "Active", purpose: "Drive cycle CAN capture", status: "Active" },
+            { logId: "UL-1041", loggerId: "IPE-CBL-SET1", vehicle: "EBAB-M1 (EBAB)", engineer: "R. Sharma", deployed: "2026-11-12", returned: "Active", purpose: "Harness paired w/ GL2000-01", status: "Active" },
+            { logId: "UL-1040", loggerId: "VEC-GL2000-02", vehicle: "EBAN-01 (EBAN)", engineer: "A. Verma", deployed: "2026-11-10", returned: "Active", purpose: "BMS cell balancing validation", status: "Active" },
+            { logId: "UL-1039", loggerId: "VEC-GPS-01", vehicle: "EBAN-01 (EBAN)", engineer: "A. Verma", deployed: "2026-11-10", returned: "Active", purpose: "0-60 km/h speed correlation", status: "Active" },
+            { logId: "UL-1038", loggerId: "IPE-M2-01", vehicle: "Lab Bench 2", engineer: "P. Nair", deployed: "2026-11-04", returned: "2026-11-09", purpose: "Motor stator thermal soak", status: "Returned" },
+            { logId: "UL-1037", loggerId: "CHG-MON-01", vehicle: "Lab Bench 1", engineer: "S. Kulkarni", deployed: "2026-11-01", returned: "2026-11-05", purpose: "Fast-charge efficiency sweep", status: "Returned" },
+            { logId: "UL-1036", loggerId: "VEC-GPS-02", vehicle: "EBAB-M1 (EBAB)", engineer: "M. Rathore", deployed: "2026-10-28", returned: "2026-11-02", purpose: "Gradient climb speed test", status: "Returned" },
+            { logId: "UL-1035", loggerId: "IPE-M2-02", vehicle: "Lab Bench 3", engineer: "P. Nair", deployed: "2026-10-22", returned: "2026-10-27", purpose: "Inverter heatsink mapping", status: "Returned" },
+            { logId: "UL-1034", loggerId: "VEC-GL1010-03", vehicle: "EBAN-01 (EBAN)", engineer: "A. Verma", deployed: "2026-10-18", returned: "2026-10-21", purpose: "Fault flagged: CAN Ch-2 drop", status: "Flagged" },
+            { logId: "UL-1033", loggerId: "CHG-MON-01", vehicle: "Lab Bench 1", engineer: "S. Kulkarni", deployed: "2026-10-14", returned: "2026-10-17", purpose: "OBC ripple current check", status: "Returned" },
+            { logId: "UL-1032", loggerId: "VEC-GL2000-01", vehicle: "EBAB-M1 (EBAB)", engineer: "R. Sharma", deployed: "2026-10-09", returned: "2026-10-13", purpose: "Regen braking telemetry", status: "Returned" },
+            { logId: "UL-1031", loggerId: "IPE-LOG-03", vehicle: "Lab Bench 2", engineer: "D. Joshi", deployed: "2026-10-02", returned: "2026-10-04", purpose: "Fault flagged: SD slot error", status: "Flagged" },
+            { logId: "UL-1030", loggerId: "VEC-GPS-01", vehicle: "EBAB-M1 (EBAB)", engineer: "M. Rathore", deployed: "2026-09-25", returned: "2026-09-29", purpose: "Range verification loop", status: "Returned" },
+            { logId: "UL-1029", loggerId: "IPE-M2-01", vehicle: "Lab Bench 3", engineer: "P. Nair", deployed: "2026-09-18", returned: "2026-09-22", purpose: "Thermal chamber baseline", status: "Returned" },
+            { logId: "UL-1028", loggerId: "VEC-GL2000-02", vehicle: "EBAN-01 (EBAN)", engineer: "A. Verma", deployed: "2026-09-10", returned: "2026-09-15", purpose: "Controller firmware sign-off", status: "Returned" }
+        ];
+
+        let sortState = { key: null, asc: true };
+
+        function getStatusBadge(status) {
+            if (status === "Operational") {
+                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Operational</span>`;
+            }
+            if (status === "Under Repair") {
+                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Under Repair</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200/80 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Faulty - Needs Repair</span>`;
+        }
+
+        function getLocationChip(loc) {
+            if (loc === "Free - Lab") {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">${loc}</span>`;
+            }
+            if (loc.includes("Repair") || loc.includes("Faulty")) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-rose-50/60 text-rose-700 border border-rose-100 whitespace-nowrap">${loc}</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200/80 whitespace-nowrap">${loc}</span>`;
+        }
+
+        function updateKPIs() {
+            const total = instruments.length;
+            const operational = instruments.filter(i => i.status === "Operational");
+            const repair = instruments.filter(i => i.status === "Under Repair");
+            const faulty = instruments.filter(i => i.status === "Faulty - Needs Repair");
+            const categories = new Set(instruments.map(i => i.category)).size;
+
+            document.getElementById("kpiTotal").textContent = total;
+            document.getElementById("tabInventoryCount").textContent = total;
+            document.getElementById("kpiCategories").textContent = `Across ${categories} active categories`;
+
+            document.getElementById("kpiOperational").textContent = operational.length;
+            const pct = total ? Math.round((operational.length / total) * 100) : 0;
+            document.getElementById("kpiOperationalPct").textContent = `${pct}% ready for deployment`;
+
+            document.getElementById("kpiRepair").textContent = repair.length;
+            document.getElementById("kpiRepairSub").textContent = repair.length ? repair.map(r => r.id).join(", ") : "None active";
+
+            document.getElementById("kpiFaulty").textContent = faulty.length;
+            document.getElementById("kpiFaultySub").textContent = faulty.length ? faulty.map(f => f.id).join(", ") : "All clear";
+        }
+
+        function renderInventory() {
+            const query = document.getElementById("searchInput").value.toLowerCase().trim();
+            const statusVal = document.getElementById("statusFilter").value;
+
+            let filtered = instruments.map((item, idx) => ({ ...item, _idx: idx })).filter(item => {
+                const matchesStatus = statusVal === "All" || item.status === statusVal;
+                const haystack = `${item.id} ${item.brand} ${item.model} ${item.category} ${item.serial} ${item.location} ${item.issue}`.toLowerCase();
+                const matchesQuery = !query || haystack.includes(query);
+                return matchesStatus && matchesQuery;
+            });
+
+            if (sortState.key) {
+                filtered.sort((a, b) => {
+                    const valA = (a[sortState.key] || "").toString().toLowerCase();
+                    const valB = (b[sortState.key] || "").toString().toLowerCase();
+                    return sortState.asc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                });
+            }
+
+            const tbody = document.getElementById("inventoryBody");
+            const emptyState = document.getElementById("emptyState");
+            document.getElementById("showingCount").textContent = `Showing ${filtered.length} of ${instruments.length}`;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = "";
+                emptyState.classList.remove("hidden");
+                return;
+            }
+            emptyState.classList.add("hidden");
+
+            tbody.innerHTML = filtered.map(item => {
+                const isCalibOverdue = item.calibDue && item.calibDue < "2026-11-16";
+                return `
+                <tr class="hover:bg-slate-50/90 transition-colors group">
+                    <td class="py-3 px-4 font-mono font-semibold text-xs text-slate-900 whitespace-nowrap">${item.id}</td>
+                    <td class="py-3 px-3 text-xs font-medium text-slate-700 whitespace-nowrap">${item.brand}</td>
+                    <td class="py-3 px-3 text-xs font-semibold text-slate-900 min-w-[200px]">${item.model}</td>
+                    <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">${item.category}</td>
+                    <td class="py-3 px-3 font-mono text-xs text-slate-600 whitespace-nowrap">${item.serial}</td>
+                    <td class="py-3 px-3 font-mono text-xs text-slate-600 whitespace-nowrap">${item.purchase}</td>
+                    <td class="py-3 px-3 font-mono text-xs text-slate-600 whitespace-nowrap">${item.warranty}</td>
+                    <td class="py-3 px-3 font-mono text-xs whitespace-nowrap ${isCalibOverdue ? 'text-rose-600 font-bold' : 'text-slate-600'}">
+                        ${item.calibDue}${isCalibOverdue ? ' !' : ''}
+                    </td>
+                    <td class="py-3 px-3">${getStatusBadge(item.status)}</td>
+                    <td class="py-3 px-3">${getLocationChip(item.location)}</td>
+                    <td class="py-3 px-3 text-xs text-slate-600 min-w-[210px] max-w-[260px] truncate" title="${item.issue}">${item.issue}</td>
+                    <td class="py-3 px-4 text-right">
+                        <button onclick="openEditModal(${item._idx})" title="Edit Instrument" class="p-1.5 rounded-lg text-slate-400 hover:text-hero-600 hover:bg-hero-50 transition-colors">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                    </td>
+                </tr>`;
+            }).join("");
+
+            lucide.createIcons();
+            updateKPIs();
+        }
+
+        function renderUsageLogs() {
+            const tbody = document.getElementById("usageLogBody");
+            tbody.innerHTML = usageLogs.map(log => {
+                let badge = `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">${log.status}</span>`;
+                if (log.status === "Active") badge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200"><span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>Active</span>`;
+                if (log.status === "Flagged") badge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Flagged</span>`;
+                return `
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="py-3 px-4 font-mono text-xs font-semibold text-slate-500">${log.logId}</td>
+                    <td class="py-3 px-3 font-mono text-xs font-semibold text-slate-900">${log.loggerId}</td>
+                    <td class="py-3 px-3 text-xs font-medium text-slate-700">${log.vehicle}</td>
+                    <td class="py-3 px-3 text-xs text-slate-600">${log.engineer}</td>
+                    <td class="py-3 px-3 font-mono text-xs text-slate-600">${log.deployed}</td>
+                    <td class="py-3 px-3 font-mono text-xs text-slate-600">${log.returned}</td>
+                    <td class="py-3 px-3 text-xs text-slate-600">${log.purpose}</td>
+                    <td class="py-3 px-4">${badge}</td>
+                </tr>`;
+            }).join("");
+        }
+
+        function sortBy(key) {
+            if (sortState.key === key) {
+                sortState.asc = !sortState.asc;
+            } else {
+                sortState.key = key;
+                sortState.asc = true;
+            }
+            renderInventory();
+        }
+
+        // Tab Switching
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const target = btn.getAttribute("data-tab");
+                document.querySelectorAll(".tab-btn").forEach(b => {
+                    b.classList.remove("border-hero-600", "text-hero-600", "font-semibold");
+                    b.classList.add("border-transparent", "text-slate-600", "font-medium");
+                });
+                btn.classList.add("border-hero-600", "text-hero-600", "font-semibold");
+                btn.classList.remove("border-transparent", "text-slate-600", "font-medium");
+
+                document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+                document.getElementById(`panel-${target}`).classList.remove("hidden");
+            });
+        });
+
+        // Search & Filter Listeners
+        document.getElementById("searchInput").addEventListener("input", renderInventory);
+        document.getElementById("statusFilter").addEventListener("change", renderInventory);
+
+        // Modal Functions
+        function openAddModal() {
+            document.getElementById("modalTitle").textContent = "Add New Instrument";
+            document.getElementById("editIndex").value = "-1";
+            document.getElementById("instrumentForm").reset();
+            document.getElementById("f_purchase").value = "2026-11-16";
+            document.getElementById("f_warranty").value = "2029-11-15";
+            document.getElementById("f_calib").value = "2027-11-16";
+            document.getElementById("instrumentModal").classList.remove("hidden");
+        }
+
+        function openEditModal(idx) {
+            const item = instruments[idx];
+            document.getElementById("modalTitle").textContent = `Edit Instrument — ${item.id}`;
+            document.getElementById("editIndex").value = idx;
+            document.getElementById("f_id").value = item.id;
+            document.getElementById("f_brand").value = item.brand;
+            document.getElementById("f_model").value = item.model;
+            document.getElementById("f_category").value = item.category;
+            document.getElementById("f_serial").value = item.serial;
+            document.getElementById("f_purchase").value = item.purchase;
+            document.getElementById("f_warranty").value = item.warranty;
+            document.getElementById("f_calib").value = item.calibDue;
+            document.getElementById("f_status").value = item.status;
+            document.getElementById("f_location").value = item.location;
+            document.getElementById("f_issue").value = item.issue;
+            document.getElementById("instrumentModal").classList.remove("hidden");
+        }
+
+        function closeModal() {
+            document.getElementById("instrumentModal").classList.add("hidden");
+        }
+
+        document.getElementById("instrumentForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            const idx = parseInt(document.getElementById("editIndex").value, 10);
+            const record = {
+                id: document.getElementById("f_id").value.trim(),
+                brand: document.getElementById("f_brand").value.trim(),
+                model: document.getElementById("f_model").value.trim(),
+                category: document.getElementById("f_category").value,
+                serial: document.getElementById("f_serial").value.trim(),
+                purchase: document.getElementById("f_purchase").value || "2026-11-16",
+                warranty: document.getElementById("f_warranty").value || "2029-11-15",
+                calibDue: document.getElementById("f_calib").value || "2027-11-16",
+                status: document.getElementById("f_status").value,
+                location: document.getElementById("f_location").value.trim(),
+                issue: document.getElementById("f_issue").value.trim() || "Healthy - Ready for deployment"
+            };
+            if (idx === -1) {
+                instruments.unshift(record);
+                showToast(`Added ${record.id} to inventory.`, "success");
+            } else {
+                instruments[idx] = record;
+                showToast(`Updated ${record.id} successfully.`, "success");
+            }
+            closeModal();
+            renderInventory();
+        });
+
+        // Sync Google Sheet Simulation
+        function syncGoogleSheet() {
+            const icon = document.getElementById("syncIcon");
+            const btn = document.getElementById("syncBtn");
+            icon.classList.add("animate-spin");
+            btn.disabled = true;
+            setTimeout(() => {
+                icon.classList.remove("animate-spin");
+                btn.disabled = false;
+                showToast("Google Sheet synced! All 10 assets are up to date.", "success");
+            }, 900);
+        }
+
+        // Export Real CSV
+        function exportCSV() {
+            const headers = ["Logger ID", "Brand", "Make & Model", "Category", "Serial No.", "Purchase Date", "Warranty Expiry", "Calib. Due", "Health Status", "Current Location", "Issue / Repair ETA"];
+            const rows = instruments.map(i => [i.id, i.brand, i.model, i.category, i.serial, i.purchase, i.warranty, i.calibDue, i.status, i.location, i.issue]);
+            const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "Hero_Instruments_Inventory_2026-11-16.csv";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("Exported Hero_Instruments_Inventory_2026-11-16.csv", "success");
+        }
+
+        // Toast Helper
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toastContainer");
+            const toast = document.createElement("div");
+            toast.className = "pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-xl border border-slate-700/60 transition-all duration-300";
+            toast.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transform = "translateY(8px)";
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Initialize
+        window.addEventListener("DOMContentLoaded", () => {
+            renderInventory();
+            renderUsageLogs();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
